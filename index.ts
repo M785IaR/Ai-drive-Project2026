@@ -6,6 +6,7 @@ import { aiRouter, aiViewRouter } from './src/apps/ai/aiRouter';
 import { aiV2Router } from './src/apps/ai/v2/aiV2Router';
 import http from 'http';
 import { chatViewRouter, chatApiRouter } from './src/apps/chat/chatRouter';
+import { chatV2ViewRouter, chatV2ApiRouter } from './src/apps/chat/v2/chatV2Router';
 import { initChatSocket } from './src/apps/chat/chatService';
 const app = express();
 const port: number = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
@@ -70,6 +71,8 @@ app.use('/api/ai', aiRouter);
 app.use('/api/ai/v2', aiV2Router);
 app.use('/chat', chatViewRouter);
 app.use('/api/chat', chatApiRouter);
+app.use('/chat/v2', chatV2ViewRouter);
+app.use('/api/chat/v2', chatV2ApiRouter);
 
 // ------------------------------
 // エラーハンドリング

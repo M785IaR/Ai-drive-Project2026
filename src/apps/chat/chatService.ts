@@ -3,6 +3,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { createClient } from 'redis';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { ChatModel } from './chatModel';
+import { registerChatV2Socket } from './v2/chatV2Service';
 
 const DEFAULT_ROOM_ID = 'default';
 const MAX_ROOM_MEMBERS = 5;
@@ -208,6 +209,6 @@ export function initChatSocket(httpServer: HttpServer): SocketIOServer {
       }
     });
   });
-
+  registerChatV2Socket(io);
   return io;
 }

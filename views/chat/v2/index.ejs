@@ -1,0 +1,94 @@
++<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>リアルタイムチャット V2（複数ルーム）</title>
+  <link rel="stylesheet" href="/chat/v2/chat.css" />
+</head>
+<body data-max-rooms="<%= maxRooms %>" data-max-members="<%= maxMembers %>">
+  <main class="chat-v2-container">
+    <header class="chat-v2-header">
+      <div>
+        <h1>リアルタイムチャット V2</h1>
+        <p class="chat-v2-subtitle">パスワード付きルーム（最大 <%= maxRooms %> 部屋・各 <%= maxMembers %> 席）</p>
+      </div>
+      <nav class="chat-v2-nav">
+        <a href="/chat">V1（公開ルーム）</a>
+        <a href="/">TOPへ戻る</a>
+      </nav>
+    </header>
+
+    <div id="global-error" class="chat-v2-error" role="alert" hidden></div>
+    <div id="global-info" class="chat-v2-info" role="status" hidden></div>
+
+    <!-- 状態1：ルーム一覧・新規作成ビュー -->
+    <section id="lobby-view" class="chat-v2-lobby">
+      <div class="chat-v2-panel">
+        <div class="chat-v2-panel-header">
+          <h2>ルーム一覧 <span id="room-count-badge" class="chat-v2-badge">0 / <%= maxRooms %> 部屋</span></h2>
+          <button type="button" id="refresh-rooms-btn" class="chat-v2-btn-secondary">一覧を更新</button>
+        </div>
+        <p id="rooms-empty" class="chat-v2-empty">現在作成されているルームはありません。</p>
+        <ul id="rooms-list" class="chat-v2-rooms-list"></ul>
+      </div>
+
+      <div class="chat-v2-panel">
+        <h2>新規ルーム作成</h2>
+        <form id="create-room-form" class="chat-v2-form" novalidate>
+          <div class="chat-v2-field">
+            <label for="new-room-name">ルーム名（1〜30文字）</label>
+            <input type="text" id="new-room-name" name="roomName" maxlength="60" placeholder="例：1班グループ" autocomplete="off" />
+          </div>
+          <div class="chat-v2-field">
+            <label for="new-room-password">パスワード（4〜32文字）</label>
+            <input type="password" id="new-room-password" name="password" maxlength="64" placeholder="4〜32文字のパスワード" autocomplete="new-password" />
+          </div>
+          <button type="submit" id="create-room-btn" class="chat-v2-btn">ルームを作成する</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 状態3：満席・入室拒否ビュー -->
+    <section id="full-view" class="chat-v2-panel chat-v2-full-box" hidden>
+      <h2>現在満席のため入室できません</h2>
+      <p id="full-view-message">選択されたルームは定員（<%= maxMembers %>名）に達しています。空きが出るまでお待ちいただくか、別のルームをご利用ください。</p>
+      <button type="button" id="back-from-full-btn" class="chat-v2-btn">ルーム一覧へ戻る</button>
+    </section>
+
+    <!-- 状態2：チャットルーム入室ビュー -->
+    <section id="room-view" class="chat-v2-panel" hidden>
+      <div class="chat-v2-panel-header">
+        <div>
+          <h2 id="active-room-title">ルーム名</h2>
+          <p class="chat-v2-subtitle">
+            参加表示名: <strong id="active-user-name"></strong> /
+            <span id="active-seat-badge" class="chat-v2-badge">1 / <%= maxMembers %> 人</span> /
+            <span id="active-socket-status">接続待機中...</span>
+          </p>
+        </div>
+        <button type="button" id="leave-room-btn" class="chat-v2-btn-secondary">退室して一覧へ戻る</button>
+      </div>
+
+      <div class="chat-v2-messages-box">
+        <p id="messages-empty" class="chat-v2-empty">メッセージはまだありません。</p>
+        <ul id="messages-list" class="chat-v2-messages-list"></ul>
+      </div>
+
+      <form id="send-message-form" class="chat-v2-form" novalidate>
+        <div class="chat-v2-field">
+          <div class="chat-v2-label-row">
+            <label for="message-input">コメント（1〜500文字）</label>
+            <span id="message-char-count" class="chat-v2-char-count">0 / 500</span>
+          </div>
+          <textarea id="message-input" rows="3" maxlength="600" placeholder="メッセージを入力してください"></textarea>
+        </div>
+        <button type="submit" id="send-message-btn" class="chat-v2-btn">送信する</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/chat/v2/chat.js" defer></script>
+</body>
+</html>
