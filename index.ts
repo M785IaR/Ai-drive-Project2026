@@ -8,6 +8,7 @@ import http from 'http';
 import { chatViewRouter, chatApiRouter } from './src/apps/chat/chatRouter';
 import { chatV2ViewRouter, chatV2ApiRouter } from './src/apps/chat/v2/chatV2Router';
 import { initChatSocket } from './src/apps/chat/chatService';
+import { sleepViewRouter } from './src/apps/sleep/sleepRouter'; // Sleep用ルーター
 const app = express();
 const port: number = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
@@ -73,6 +74,7 @@ app.use('/chat', chatViewRouter);
 app.use('/api/chat', chatApiRouter);
 app.use('/chat/v2', chatV2ViewRouter);
 app.use('/api/chat/v2', chatV2ApiRouter);
+app.use('/sleep', sleepViewRouter);
 
 // ------------------------------
 // エラーハンドリング

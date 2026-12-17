@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/sleep/sleep.css" />
+</head>
+<body>
+  <div class="sleep-container">
+    <header class="sleep-header">
+      <h1><%= title %></h1>
+      <p id="sleep-status" class="sleep-status">画面読み込み確認中...</p>
+      <a href="/" class="sleep-back-link">TOPへ戻る</a>
+    </header>
+
+    <!-- エリア1: 目標スケジュール設定（TASK-SLEEP-004で実装） -->
+    <section class="sleep-card">
+      <h2>1. 目標睡眠スケジュール設定</h2>
+      <p class="sleep-placeholder">※ 目標就寝・起床時刻の設定機能は TASK-SLEEP-004 で実装します。</p>
+    </section>
+
+    <!-- エリア2: 週間サマリー（TASK-SLEEP-007で実装） -->
+    <section class="sleep-card">
+      <h2>2. 今週のサマリー（日曜〜土曜）</h2>
+      <p class="sleep-placeholder">※ 平均睡眠時間・達成率・連続達成日数は TASK-SLEEP-007 で実装します。</p>
+    </section>
+
+    <!-- エリア3: 睡眠記録入力フォーム（TASK-SLEEP-005で実装） -->
+    <section class="sleep-card">
+      <h2>3. 睡眠記録の登録・編集</h2>
+      <p class="sleep-placeholder">※ 記録フォーム（通常／時刻不明／お昼寝対応）は TASK-SLEEP-005 で実装します。</p>
+    </section>
+
+    <!-- エリア4: AI 睡眠コーチング（追加機能 TASK-SLEEP-009で実装） -->
+    <section class="sleep-card">
+      <h2>4. AI 睡眠コーチング（追加機能）</h2>
+      <p class="sleep-placeholder">※ 必須機能完成後に実装予定です。</p>
+    </section>
+
+    <!-- エリア5: 過去の睡眠ログ一覧（TASK-SLEEP-006で実装） -->
+    <section class="sleep-card">
+      <h2>5. 過去の睡眠ログ一覧</h2>
+      <p class="sleep-placeholder">※ 履歴一覧・編集・削除は TASK-SLEEP-006 で実装します。</p>
+    </section>
+  </div>
+
+  <script src="/sleep/sleep.js" defer></script>
+</body>
+</html>

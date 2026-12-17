@@ -1,0 +1,83 @@
+:root {
+color-scheme: light dark;
+--sleep-bg: #f4f6fb;
+--sleep-card-bg: #ffffff;
+--sleep-text: #1f2937;
+--sleep-muted: #6b7280;
+--sleep-accent: #4f46e5;
+--sleep-border: #e5e7eb;
+}
+
+@media (prefers-color-scheme: dark) {
+:root {
+--sleep-bg: #0f172a;
+--sleep-card-bg: #1e293b;
+--sleep-text: #f1f5f9;
+--sleep-muted: #94a3b8;
+--sleep-accent: #818cf8;
+--sleep-border: #334155;
+}
+}
+
+* {
+box-sizing: border-box;
+}
+
+body {
+margin: 0;
+font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans JP', sans-serif;
+background-color: var(--sleep-bg);
+color: var(--sleep-text);
+line-height: 1.6;
+}
+
+.sleep-container {
+max-width: 900px;
+margin: 0 auto;
+padding: 24px 16px 48px;
+}
+
+.sleep-header {
+margin-bottom: 24px;
+}
+
+.sleep-header h1 {
+margin: 0 0 8px;
+font-size: 1.75rem;
+}
+
+.sleep-status {
+margin: 0 0 8px;
+font-size: 0.9rem;
+color: var(--sleep-accent);
+font-weight: 600;
+}
+
+.sleep-back-link {
+color: var(--sleep-accent);
+text-decoration: none;
+font-size: 0.9rem;
+}
+
+.sleep-back-link:hover {
+text-decoration: underline;
+}
+
+.sleep-card {
+background-color: var(--sleep-card-bg);
+border: 1px solid var(--sleep-border);
+border-radius: 12px;
+padding: 20px;
+margin-bottom: 16px;
+}
+
+.sleep-card h2 {
+margin: 0 0 8px;
+font-size: 1.15rem;
+}
+
+.sleep-placeholder {
+margin: 0;
+color: var(--sleep-muted);
+font-size: 0.95rem;
+}
