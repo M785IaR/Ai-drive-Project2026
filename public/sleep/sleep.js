@@ -34,13 +34,19 @@
   const logsTableWrapEl = document.getElementById('logs-table-wrap');
   const logsTbodyEl = document.getElementById('logs-tbody');
 
+  const summaryPeriodEl = document.getElementById('summary-period');
+  const summaryAvgSleepEl = document.getElementById('summary-avg-sleep');
+  const summaryRecordedDaysEl = document.getElementById('summary-recorded-days');
+  const summaryAchievementRateEl = document.getElementById('summary-achievement-rate');
+  const summaryStreakDaysEl = document.getElementById('summary-streak-days');
+
   let isSavingGoal = false;
   let isSavingLog = false;
   let editingLogId = null;
   let pendingDeleteId = null;
 
   /**
-   * ブラウザのローカル日付（JST想定）を YYYY-MM-DD 形式で返す
+   * ブラウザのローカル日付を YYYY-MM-DD 形式で返す
    */
   function formatTodayLocal() {
     const now = new Date();
@@ -61,7 +67,7 @@
   }
 
   /**
-   * 分数を「○時間○分」形式へ変換する
+   * 分数を「○時間○分」形式に整形する
    */
   function formatDuration(minutes) {
     const h = Math.floor(minutes / 60);
@@ -69,9 +75,6 @@
     return `${h}時間${String(m).padStart(2, '0')}分`;
   }
 
-  /**
-   * エラーメッセージを表示または非表示にする
-   */
   function setError(message) {
     if (!errorEl) return;
     if (message) {
@@ -83,9 +86,6 @@
     }
   }
 
-  /**
-   * 案内メッセージを表示または非表示にする
-   */
   function setInfo(message) {
     if (!infoEl) return;
     if (message) {
@@ -94,6 +94,30 @@
     } else {
       infoEl.textContent = '';
       infoEl.hidden = true;
+    }
+  }
+
+  /**
+   * 週間サマリーカード（平均睡眠時間・達成率・連続達成日数）を描画する
+   */
+  function renderSummary(summary) {
+    if (!summary) return;
+    if (summaryPeriodEl && summary.weekStart && summary.weekEnd) {
+      summaryPeriodEl.textContent = `対象期間：${summary.weekStart}（日）〜 ${summary.weekEnd}（土）`;
+    }
+    if (summaryAvgSleepEl) {
+      summaryAvgSleepEl.textContent =
+        summary.avgSleepMinutes === null ? '--時間--分' : formatDuration(summary.avgSleepMinutes);
+    }
+    if (summaryRecordedDaysEl) {
+      summaryRecordedDaysEl.textContent = `記録 ${summary.recordedDays ?? 0} 日`;
+    }
+    if (summaryAchievementRateEl) {
+      summaryAchievementRateEl.textContent =
+        summary.achievementRate === null ? '--%' : `${summary.achievementRate}%`;
+    }
+    if (summaryStreakDaysEl) {
+      summaryStreakDaysEl.textContent = `${summary.streakDays ?? 0}日`;
     }
   }
 
@@ -198,6 +222,7 @@
         exitEditMode();
       }
       renderLogs(data.logs || []);
+      renderSummary(data.summary);
       setInfo('睡眠記録を削除しました。');
     } catch (err) {
       setError(err instanceof Error ? err.message : '削除に失敗しました。');
@@ -295,7 +320,7 @@
   }
 
   /**
-   * ダッシュボードの初期データ（目標・記録一覧）を取得して描画する
+   * ダッシュボードの初期データ（目標・週間サマリー・記録一覧）を取得して描画する
    */
   async function loadDashboard() {
     try {
@@ -305,9 +330,10 @@
         throw new Error(data?.error?.message || '初期データの取得に失敗しました。');
       }
       renderGoal(data.goal);
+      renderSummary(data.summary);
       renderLogs(data.logs || []);
       if (statusEl) {
-        statusEl.textContent = '接続OK（目標設定・記録CRUD 利用可能）';
+        statusEl.textContent = '接続OK（目標設定・週間サマリー・記録CRUD 利用可能）';
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '初期データの取得に失敗しました。');
@@ -354,6 +380,7 @@
         }
 
         renderGoal(data.goal);
+        renderSummary(data.summary);
         renderLogs(data.logs || []);
         setInfo('目標睡眠スケジュールを保存しました。');
       } catch (err) {
@@ -466,6 +493,7 @@
             : data.log.isAchieved
               ? '目標達成'
               : '未達成';
+        renderSummary(data.summary);
         renderLogs(data.logs || []);
         if (isEdit) {
           exitEditMode();

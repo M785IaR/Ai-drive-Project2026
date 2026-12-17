@@ -40,10 +40,25 @@
       </form>
     </section>
 
-    <!-- エリア2: 週間サマリー（TASK-SLEEP-007で実装） -->
+    <!-- エリア2: 週間サマリー -->
     <section id="summary-section" class="sleep-card">
       <h2>2. 週間サマリー（今週：日曜〜土曜）</h2>
-      <p class="sleep-placeholder">※ 週間集計は TASK-SLEEP-007 で実装します。</p>
+      <p id="summary-period" class="sleep-status">対象期間：読み込み中...</p>
+      <div class="sleep-summary-grid">
+        <div class="sleep-summary-box">
+          <span class="sleep-summary-label">今週の平均睡眠時間（夜間＋昼寝）</span>
+          <strong id="summary-avg-sleep" class="sleep-summary-value">--時間--分</strong>
+          <span id="summary-recorded-days" class="sleep-summary-sub">記録 0 日</span>
+        </div>
+        <div class="sleep-summary-box">
+          <span class="sleep-summary-label">今週の目標達成率</span>
+          <strong id="summary-achievement-rate" class="sleep-summary-value">--%</strong>
+        </div>
+        <div class="sleep-summary-box">
+          <span class="sleep-summary-label">連続達成日数（ストリーク）</span>
+          <strong id="summary-streak-days" class="sleep-summary-value">0日</strong>
+        </div>
+      </div>
     </section>
 
     <!-- エリア3: 睡眠記録入力フォーム -->

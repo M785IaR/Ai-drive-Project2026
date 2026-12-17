@@ -34,6 +34,117 @@ export type SleepLogDto = {
   isAchieved: boolean | null;
 };
 
+export type SleepSummaryDto = {
+  weekStart: string;
+  weekEnd: string;
+  recordedDays: number;
+  avgSleepMinutes: number | null;
+  achievementRate: number | null;
+  streakDays: number;
+};
+
+/**
+ * 現在の日本時間（JST）の日付文字列 YYYY-MM-DD を返す
+ */
+function getTodayJstDateString(): string {
+  const now = new Date();
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const y = jst.getUTCFullYear();
+  const m = String(jst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(jst.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * YYYY-MM-DD 文字列に指定日数を加減算した YYYY-MM-DD 文字列を返す
+ */
+function addDaysToDateString(dateStr: string, diffDays: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + diffDays));
+  const ry = dt.getUTCFullYear();
+  const rm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const rd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${ry}-${rm}-${rd}`;
+}
+
+/**
+ * 基準日（JST当日）を含む今週（日曜日〜土曜日の7日間）の範囲を返す
+ */
+function getCurrentWeekRangeJst(): { weekStart: string; weekEnd: string } {
+  const today = getTodayJstDateString();
+  const [y, m, d] = today.split('-').map(Number);
+  const dayOfWeek = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0: 日曜 〜 6: 土曜
+  const weekStart = addDaysToDateString(today, -dayOfWeek);
+  const weekEnd = addDaysToDateString(weekStart, 6);
+  return { weekStart, weekEnd };
+}
+
+/**
+ * 今週（日曜〜土曜）の平均睡眠時間・目標達成率・連続達成日数（ストリーク）を集計する
+ */
+export function computeWeeklySummary(logs: SleepLogDto[]): SleepSummaryDto {
+  const { weekStart, weekEnd } = getCurrentWeekRangeJst();
+
+  const weekLogs = logs.filter(
+    (log) => log.sleepDate >= weekStart && log.sleepDate <= weekEnd
+  );
+
+  // 1. 平均睡眠時間（記録存在日のみを分母として 夜間 + 昼寝 の合計から算出）
+  const recordedDays = weekLogs.length;
+  const avgSleepMinutes =
+    recordedDays > 0
+      ? Math.round(
+          weekLogs.reduce((sum, l) => sum + l.durationMinutes + l.napMinutes, 0) /
+            recordedDays
+        )
+      : null;
+
+  // 2. 目標達成率（判定対象 isAchieved !== null のみを分母にする）
+  const judgedLogs = weekLogs.filter((l) => l.isAchieved !== null);
+  const achievedCount = judgedLogs.filter((l) => l.isAchieved === true).length;
+  const achievementRate =
+    judgedLogs.length > 0
+      ? Math.round((achievedCount / judgedLogs.length) * 100)
+      : null;
+
+  // 3. 連続達成日数（ストリーク）
+  // 最新記録日から日付を1日ずつ遡り、未記録日・未達成日で終了（時刻不明日はカウントを進めず判定対象外）
+  let streakDays = 0;
+  if (logs.length > 0) {
+    const byDate = new Map<string, SleepLogDto>();
+    for (const log of logs) {
+      byDate.set(log.sleepDate, log);
+    }
+    const sortedDates = Array.from(byDate.keys()).sort((a, b) => (a < b ? 1 : -1));
+    let cursorDate = sortedDates[0];
+
+    while (true) {
+      const entry = byDate.get(cursorDate);
+      if (!entry) {
+        break; // 未記録日（日付の飛び）で途切れ
+      }
+      if (entry.isAchieved === true) {
+        streakDays += 1;
+        cursorDate = addDaysToDateString(cursorDate, -1);
+      } else if (entry.isAchieved === null) {
+        // 時刻不明日は判定対象外のためカウントを進めず前日へ
+        cursorDate = addDaysToDateString(cursorDate, -1);
+      } else {
+        break; // 未達成日で途切れ
+      }
+    }
+  }
+
+  return {
+    weekStart,
+    weekEnd,
+    recordedDays,
+    avgSleepMinutes,
+    achievementRate,
+    streakDays,
+  };
+}
+
 /**
  * YYYY-MM-DD 形式かつ実在するカレンダー日付か検証する
  */
@@ -142,25 +253,18 @@ export class SleepService {
    */
   static async getDashboardData(): Promise<{
     goal: SleepGoalDto | null;
-    summary: {
-      avgSleepMinutes: number | null;
-      achievementRate: number | null;
-      streakDays: number;
-    };
+    summary: SleepSummaryDto;
     logs: SleepLogDto[];
   }> {
     const [goalRow, logRows] = await Promise.all([
       SleepModel.getGoal(),
-      SleepModel.getRecentLogs(30),
+      SleepModel.getRecentLogs(60),
     ]);
+    const logs = logRows.map(toLogDto);
     return {
       goal: goalRow ? toGoalDto(goalRow) : null,
-      summary: {
-        avgSleepMinutes: null,
-        achievementRate: null,
-        streakDays: 0,
-      },
-      logs: logRows.map(toLogDto),
+      summary: computeWeeklySummary(logs),
+      logs,
     };
   }
 
