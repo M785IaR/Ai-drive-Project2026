@@ -10,14 +10,34 @@
   <div class="sleep-container">
     <header class="sleep-header">
       <h1><%= title %></h1>
-      <p id="sleep-status" class="sleep-status">画面読み込み確認中...</p>
+      <p id="sleep-status" class="sleep-status">データを読み込み中...</p>
       <a href="/" class="sleep-back-link">TOPへ戻る</a>
     </header>
 
-    <!-- エリア1: 目標スケジュール設定（TASK-SLEEP-004で実装） -->
+    <div id="sleep-error" class="sleep-alert sleep-alert-error" role="alert" hidden></div>
+    <div id="sleep-info" class="sleep-alert sleep-alert-info" role="status" hidden></div>
+
+    <!-- エリア1: 目標スケジュール設定（初回必須） -->
     <section class="sleep-card">
-      <h2>1. 目標睡眠スケジュール設定</h2>
-      <p class="sleep-placeholder">※ 目標就寝・起床時刻の設定機能は TASK-SLEEP-004 で実装します。</p>
+      <h2>1. 目標睡眠スケジュール設定（初回必須）</h2>
+      <div id="goal-unset-banner" class="sleep-banner" hidden>
+        最初に目標の就寝時刻・起床時刻を設定してください。設定が完了すると睡眠記録を登録できるようになります。
+      </div>
+      <p id="goal-current-display" class="sleep-current-goal">現在の目標：読み込み中...</p>
+
+      <form id="goal-form" class="sleep-form" novalidate>
+        <div class="sleep-form-row">
+          <div class="sleep-field">
+            <label for="target-bedtime">目標就寝時刻（24時間表記）</label>
+            <input type="time" id="target-bedtime" name="targetBedtime" required />
+          </div>
+          <div class="sleep-field">
+            <label for="target-wakeup-time">目標起床時刻（24時間表記）</label>
+            <input type="time" id="target-wakeup-time" name="targetWakeupTime" required />
+          </div>
+        </div>
+        <button type="submit" id="goal-save-btn" class="sleep-btn">目標を保存する</button>
+      </form>
     </section>
 
     <!-- エリア2: 週間サマリー（TASK-SLEEP-007で実装） -->
@@ -27,9 +47,11 @@
     </section>
 
     <!-- エリア3: 睡眠記録入力フォーム（TASK-SLEEP-005で実装） -->
-    <section class="sleep-card">
+    <section id="log-form-section" class="sleep-card">
       <h2>3. 睡眠記録の登録・編集</h2>
-      <p class="sleep-placeholder">※ 記録フォーム（通常／時刻不明／お昼寝対応）は TASK-SLEEP-005 で実装します。</p>
+      <p id="log-form-lock-note" class="sleep-placeholder">
+        ※ 目標設定の完了後に利用可能になります（フォーム機能は TASK-SLEEP-005 で実装します）。
+      </p>
     </section>
 
     <!-- エリア4: AI 睡眠コーチング（追加機能 TASK-SLEEP-009で実装） -->
