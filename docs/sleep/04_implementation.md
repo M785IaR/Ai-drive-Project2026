@@ -245,3 +245,39 @@
   * 通信中のボタン無効化と `finally` での解除が機能すること。
 * **完了条件**:
   * 追加機能が既存機能および MVP を壊さずに動作し、コミット済みであること。
+
+---
+
+## 2. 実施記録（2026年12月17日時点）
+
+* **確認日時**: 2026-12-17
+* **作業ブランチ**: `feature/sleep-app`
+* **対象コミットハッシュ**: （push 後に `git log -1 --oneline` の結果を記入）
+* **ローカル URL**: `http://localhost:3000/sleep`
+* **Vercel URL（Preview）**: （Vercel Dashboard → Deployments の `feature/sleep-app` に表示される Preview URL を記入）
+
+### 2.1. 実施済み TASK と確認結果
+
+| TASK ID | 状態 | 確認した操作と結果 | 未確認事項・理由 |
+| :--- | :--- | :--- | :--- |
+| **TASK-SLEEP-001** | 完了 | `sql/sleep/060_create_sleep_tables.sql` を作成し、Neon SQL Editor で実行。`sleep_goals`, `sleep_logs`, `sleep_ai_advices` の3テーブルが作成されたことを確認した。 | なし |
+| **TASK-SLEEP-002** | 完了 | `src/apps/sleep/sleepRouter.ts`, `sleepController.ts`, `views/sleep/index.ejs`, `public/sleep/sleep.css`, `sleep.js` を作成し、`index.ts` に最小限のマウントを追加。`npx tsc --noEmit` 成功後、`http://localhost:3000/sleep` で最小構成の画面表示を確認した。 | 既存全画面（`/`, `/todo`, `/ai`, `/chat`, `404`）の一括回帰テストは未実施（次回実施）。 |
+| **TASK-SLEEP-003** | 完了 | `feature/sleep-app` を push し、Vercel の Preview URL 上で `/sleep` 画面が表示されることを確認した。 | Vercel 本番環境（`main`）への反映および Vercel 上での全CRUD確認は未実施（開発途中のため Preview のみ）。 |
+| **TASK-SLEEP-004** | 完了 | `sleepModel.ts`, `sleepService.ts` を追加し、`GET /api/sleep/dashboard`・`PUT /api/sleep/goal` を実装。CSS 変数抜けによるボタン不可視を修正後、目標スケジュール設定画面の表示と保存動作を確認した。 | 同一時刻・不正形式の異常系エラー表示の網羅確認は未実施（次回テスト仕様書で実施）。 |
+| **TASK-SLEEP-005** | 実装済み（一部確認） | `POST /api/sleep/logs` および入力補助 UI・時刻不明モード・昼寝時間対応フォームを追加。CSS 未読み込み（`<head>` 欠落）を特定し修正版を反映。 | 正常系（日跨ぎ・昼寝・時刻不明）および異常系（重複日付 `409` 等）の網羅確認は未実施。 |
+| **TASK-SLEEP-006** | 未完了（途中） | 一覧表示・編集・削除の設計・コード生成まで実施したが、時間都合により検証途中で作業を切り上げた。 | 動作確認・結合確認は未実施のため次回実施。 |
+| **TASK-SLEEP-007** | 未実施 | — | 時間都合により未着手（次回以降に実装）。 |
+| **TASK-SLEEP-008** | 未実施 | — | MVP 全機能完了後に実施予定。 |
+| **TASK-SLEEP-009** | 未実施 | — | 追加機能のため、必須機能完成後に余裕があれば実施。 |
+
+### 2.2. 未確認の理由と残課題
+
+* **未確認の理由**: 授業時間内に `TASK-SLEEP-001`〜`005` の基盤・主要操作と Vercel Preview 初回デプロイ確認を優先したため、`TASK-SLEEP-006` 以降の実装および異常系・既存機能一括回帰テストは未実施とした。
+* **実行していない確認**: 合格とは記載せず、すべて「未実施」として記録した。
+
+### 2.3. 次回の作業（2027年1月13日に向けて）
+
+1. `TASK-SLEEP-006`（睡眠ログの一覧表示・編集・削除）の反映・型チェック・動作確認を完了する。
+2. `TASK-SLEEP-007`（今週：日曜〜土曜の週間サマリー集計・連続達成日数表示）を実装する。
+3. 本実施記録をもとに `05_test_spec.md`（テスト仕様書）と `06_test_results.md`（テスト結果記録書）を作成し、正常系・異常系・セキュリティ・既存機能（TOP / TODO / AI / チャット / 404）の一括回帰テストをローカルおよび Vercel で実施する。
+
