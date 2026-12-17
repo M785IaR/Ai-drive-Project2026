@@ -62,4 +62,32 @@ export class SleepController {
       next(error);
     }
   }
+
+  /**
+   * 睡眠ログの新規登録（POST /api/sleep/logs）
+   */
+  static async createLog(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const log = await SleepService.createLog(req.body ?? {});
+      const dashboard = await SleepService.getDashboardData();
+
+      res.status(201).json({
+        success: true,
+        log,
+        summary: dashboard.summary,
+      });
+    } catch (error) {
+      if (error instanceof SleepValidationError) {
+        res.status(error.statusCode).json({
+          success: false,
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        });
+        return;
+      }
+      next(error);
+    }
+  }
 }

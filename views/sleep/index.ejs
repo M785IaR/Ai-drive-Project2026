@@ -9,16 +9,16 @@
 <body>
   <div class="sleep-container">
     <header class="sleep-header">
-      <h1><%= title %></h1>
-      <p id="sleep-status" class="sleep-status">データを読み込み中...</p>
+      <h1>SleepCoach AI（早寝早起き・睡眠管理）</h1>
+      <p id="sleep-status" class="sleep-status">読み込み中...</p>
       <a href="/" class="sleep-back-link">TOPへ戻る</a>
     </header>
 
     <div id="sleep-error" class="sleep-alert sleep-alert-error" role="alert" hidden></div>
     <div id="sleep-info" class="sleep-alert sleep-alert-info" role="status" hidden></div>
 
-    <!-- エリア1: 目標スケジュール設定（初回必須） -->
-    <section class="sleep-card">
+    <!-- エリア1: 目標睡眠スケジュール設定（初回必須） -->
+    <section id="goal-section" class="sleep-card">
       <h2>1. 目標睡眠スケジュール設定（初回必須）</h2>
       <div id="goal-unset-banner" class="sleep-banner" hidden>
         最初に目標の就寝時刻・起床時刻を設定してください。設定が完了すると睡眠記録を登録できるようになります。
@@ -29,11 +29,11 @@
         <div class="sleep-form-row">
           <div class="sleep-field">
             <label for="target-bedtime">目標就寝時刻（24時間表記）</label>
-            <input type="time" id="target-bedtime" name="targetBedtime" required />
+            <input type="time" id="target-bedtime" name="targetBedtime" value="23:30" required />
           </div>
           <div class="sleep-field">
             <label for="target-wakeup-time">目標起床時刻（24時間表記）</label>
-            <input type="time" id="target-wakeup-time" name="targetWakeupTime" required />
+            <input type="time" id="target-wakeup-time" name="targetWakeupTime" value="06:30" required />
           </div>
         </div>
         <button type="submit" id="goal-save-btn" class="sleep-btn">目標を保存する</button>
@@ -41,17 +41,97 @@
     </section>
 
     <!-- エリア2: 週間サマリー（TASK-SLEEP-007で実装） -->
-    <section class="sleep-card">
-      <h2>2. 今週のサマリー（日曜〜土曜）</h2>
-      <p class="sleep-placeholder">※ 平均睡眠時間・達成率・連続達成日数は TASK-SLEEP-007 で実装します。</p>
+    <section id="summary-section" class="sleep-card">
+      <h2>2. 週間サマリー（今週：日曜〜土曜）</h2>
+      <p class="sleep-placeholder">※ 週間集計は TASK-SLEEP-007 で実装します。</p>
     </section>
 
-    <!-- エリア3: 睡眠記録入力フォーム（TASK-SLEEP-005で実装） -->
+    <!-- エリア3: 睡眠記録入力フォーム -->
     <section id="log-form-section" class="sleep-card">
       <h2>3. 睡眠記録の登録・編集</h2>
       <p id="log-form-lock-note" class="sleep-placeholder">
-        ※ 目標設定の完了後に利用可能になります（フォーム機能は TASK-SLEEP-005 で実装します）。
+        ※ 目標設定の完了後に利用可能になります。
       </p>
+
+      <form id="log-form" class="sleep-form" novalidate hidden>
+        <div class="sleep-form-row">
+          <div class="sleep-field">
+            <label for="sleep-date">対象日付（起床日基準）</label>
+            <input type="date" id="sleep-date" name="sleepDate" required />
+          </div>
+          <div class="sleep-field">
+            <label for="satisfaction">睡眠満足度（1〜5）</label>
+            <select id="satisfaction" name="satisfaction" required>
+              <option value="5">5 - 大満足</option>
+              <option value="4">4 - 良い</option>
+              <option value="3" selected>3 - ふつう</option>
+              <option value="2">2 - いまいち</option>
+              <option value="1">1 - 不満</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="sleep-checkbox-row">
+          <input type="checkbox" id="is-time-unknown" name="isTimeUnknown" />
+          <span>時刻不明（おおよその夜間睡眠時間だけ入力する）</span>
+        </label>
+
+        <!-- 通常モード入力欄 -->
+        <div id="timed-input-area">
+          <div class="sleep-form-row">
+            <div class="sleep-field">
+              <label for="bedtime">就寝時刻（24時間表記）</label>
+              <input type="time" id="bedtime" name="bedtime" value="23:30" />
+              <div class="sleep-quick-actions">
+                <button type="button" class="sleep-chip-btn" id="set-bedtime-now">今寝る時刻</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="bedtime" data-time="22:30">22:30</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="bedtime" data-time="23:00">23:00</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="bedtime" data-time="23:30">23:30</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="bedtime" data-time="00:00">00:00</button>
+              </div>
+            </div>
+            <div class="sleep-field">
+              <label for="wakeup-time">起床時刻（24時間表記）</label>
+              <input type="time" id="wakeup-time" name="wakeupTime" value="06:30" />
+              <div class="sleep-quick-actions">
+                <button type="button" class="sleep-chip-btn" id="set-wakeup-now">今起きた時刻</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="wakeup-time" data-time="06:00">06:00</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="wakeup-time" data-time="06:30">06:30</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="wakeup-time" data-time="07:00">07:00</button>
+                <button type="button" class="sleep-chip-btn js-quick-time" data-target="wakeup-time" data-time="07:30">07:30</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 時刻不明モード入力欄 -->
+        <div id="unknown-duration-area" hidden>
+          <div class="sleep-form-row">
+            <div class="sleep-field">
+              <label for="unknown-hours">おおよその夜間睡眠（時間）</label>
+              <input type="number" id="unknown-hours" min="0" max="23" value="7" />
+            </div>
+            <div class="sleep-field">
+              <label for="unknown-minutes">おおよその夜間睡眠（分）</label>
+              <input type="number" id="unknown-minutes" min="0" max="59" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sleep-form-row">
+          <div class="sleep-field">
+            <label for="nap-minutes">お昼寝時間（分・任意 0〜360）</label>
+            <input type="number" id="nap-minutes" name="napMinutes" min="0" max="360" value="0" />
+          </div>
+        </div>
+
+        <div class="sleep-field sleep-field-full">
+          <label for="memo">一言メモ（任意・200文字以内）</label>
+          <textarea id="memo" name="memo" rows="2" maxlength="200" placeholder="例：寝る前にスマホを見なかった"></textarea>
+        </div>
+
+        <button type="submit" id="log-save-btn" class="sleep-btn">睡眠記録を登録する</button>
+      </form>
     </section>
 
     <!-- エリア4: AI 睡眠コーチング（追加機能 TASK-SLEEP-009で実装） -->

@@ -112,4 +112,57 @@ export class SleepModel {
       client.release();
     }
   }
+
+  /**
+   * 睡眠ログを新規登録する（同一日付重複時は PostgreSQL エラーコード 23505 が発生する）
+   */
+  static async createLog(params: {
+    sleepDate: string;
+    isTimeUnknown: boolean;
+    bedtime: string | null;
+    wakeupTime: string | null;
+    durationMinutes: number;
+    napMinutes: number;
+    satisfaction: number;
+    memo: string;
+    isAchieved: boolean | null;
+  }): Promise<SleepLogRow> {
+    const result = await pool.query<SleepLogRow>(
+      `INSERT INTO sleep_logs (
+         sleep_date,
+         is_time_unknown,
+         bedtime,
+         wakeup_time,
+         duration_minutes,
+         nap_minutes,
+         satisfaction,
+         memo,
+         is_achieved
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING
+         id,
+         sleep_date::text AS sleep_date,
+         is_time_unknown,
+         bedtime,
+         wakeup_time,
+         duration_minutes,
+         nap_minutes,
+         satisfaction,
+         memo,
+         is_achieved`,
+      [
+        params.sleepDate,
+        params.isTimeUnknown,
+        params.bedtime,
+        params.wakeupTime,
+        params.durationMinutes,
+        params.napMinutes,
+        params.satisfaction,
+        params.memo,
+        params.isAchieved,
+      ]
+    );
+    return result.rows[0];
+  }
 }

@@ -1,6 +1,7 @@
-import { SleepGoalRow, SleepModel } from './sleepModel';
+import { SleepGoalRow, SleepLogRow, SleepModel } from './sleepModel';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export class SleepValidationError extends Error {
   statusCode: number;
@@ -19,6 +20,76 @@ export type SleepGoalDto = {
   targetWakeupTime: string;
   updatedAt: string;
 };
+
+export type SleepLogDto = {
+  id: number;
+  sleepDate: string;
+  isTimeUnknown: boolean;
+  bedtime: string | null;
+  wakeupTime: string | null;
+  durationMinutes: number;
+  napMinutes: number;
+  satisfaction: number;
+  memo: string;
+  isAchieved: boolean | null;
+};
+
+/**
+ * YYYY-MM-DD 形式かつ実在するカレンダー日付か検証する
+ */
+function assertValidDateString(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new SleepValidationError('対象日付を YYYY-MM-DD 形式で入力してください。');
+  }
+  const trimmed = value.trim();
+  const match = DATE_PATTERN.exec(trimmed);
+  if (!match) {
+    throw new SleepValidationError('対象日付は YYYY-MM-DD 形式で入力してください。');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() + 1 !== month ||
+    check.getUTCDate() !== day
+  ) {
+    throw new SleepValidationError('実在する日付を入力してください。');
+  }
+  return trimmed;
+}
+
+/**
+ * 就寝時刻・起床時刻から夜間睡眠時間（分）を算出する（日跨ぎ +1440分 対応）
+ */
+export function calcDurationMinutes(bedtime: string, wakeupTime: string): number {
+  const bedMin = timeToMinutes(bedtime);
+  const wakeMin = timeToMinutes(wakeupTime);
+  if (bedMin === wakeMin) {
+    throw new SleepValidationError('就寝時刻と起床時刻に同じ時刻は指定できません。');
+  }
+  let duration = wakeMin - bedMin;
+  if (duration <= 0) {
+    duration += 1440;
+  }
+  return duration;
+}
+
+function toLogDto(row: SleepLogRow): SleepLogDto {
+  return {
+    id: Number(row.id),
+    sleepDate: String(row.sleep_date).slice(0, 10),
+    isTimeUnknown: row.is_time_unknown,
+    bedtime: row.bedtime,
+    wakeupTime: row.wakeup_time,
+    durationMinutes: row.duration_minutes,
+    napMinutes: row.nap_minutes,
+    satisfaction: row.satisfaction,
+    memo: row.memo,
+    isAchieved: row.is_achieved,
+  };
+}
 
 /**
  * HH:MM 形式の時刻文字列を 0時からの経過分（0〜1439）へ変換する
@@ -117,5 +188,111 @@ export class SleepService {
     );
 
     return toGoalDto(saved);
+  }
+
+  /**
+   * 睡眠ログを検証して新規登録する（通常／時刻不明・昼寝対応）
+   */
+  static async createLog(rawInput: {
+    sleepDate?: unknown;
+    isTimeUnknown?: unknown;
+    bedtime?: unknown;
+    wakeupTime?: unknown;
+    durationMinutes?: unknown;
+    napMinutes?: unknown;
+    satisfaction?: unknown;
+    memo?: unknown;
+  }): Promise<SleepLogDto> {
+    const goal = await SleepModel.getGoal();
+    if (!goal) {
+      throw new SleepValidationError(
+        '先に目標の就寝・起床時刻を設定してください。',
+        400,
+        'GOAL_REQUIRED'
+      );
+    }
+
+    const sleepDate = assertValidDateString(rawInput.sleepDate);
+    const isTimeUnknown = Boolean(rawInput.isTimeUnknown);
+
+    let bedtime: string | null = null;
+    let wakeupTime: string | null = null;
+    let durationMinutes: number;
+    let isAchieved: boolean | null = null;
+
+    if (isTimeUnknown) {
+      const parsedDuration = Number(rawInput.durationMinutes);
+      if (
+        !Number.isInteger(parsedDuration) ||
+        parsedDuration < 1 ||
+        parsedDuration > 1439
+      ) {
+        throw new SleepValidationError(
+          '時刻不明モードでは夜間睡眠時間を 1分〜1439分（23時間59分）の整数で入力してください。'
+        );
+      }
+      durationMinutes = parsedDuration;
+      isAchieved = null;
+    } else {
+      if (typeof rawInput.bedtime !== 'string' || typeof rawInput.wakeupTime !== 'string') {
+        throw new SleepValidationError('就寝時刻と起床時刻を入力してください。');
+      }
+      const trimmedBed = rawInput.bedtime.trim();
+      const trimmedWake = rawInput.wakeupTime.trim();
+      if (!TIME_PATTERN.test(trimmedBed) || !TIME_PATTERN.test(trimmedWake)) {
+        throw new SleepValidationError('時刻は HH:MM 形式（00:00〜23:59）で入力してください。');
+      }
+      bedtime = trimmedBed;
+      wakeupTime = trimmedWake;
+      durationMinutes = calcDurationMinutes(bedtime, wakeupTime);
+      isAchieved = judgeAchieved(
+        bedtime,
+        wakeupTime,
+        goal.target_bedtime,
+        goal.target_wakeup_time
+      );
+    }
+
+    const rawNap = rawInput.napMinutes;
+    const napMinutes =
+      rawNap === undefined || rawNap === null || rawNap === '' ? 0 : Number(rawNap);
+    if (!Number.isInteger(napMinutes) || napMinutes < 0 || napMinutes > 360) {
+      throw new SleepValidationError('お昼寝時間は 0〜360 分の整数で入力してください。');
+    }
+
+    const satisfaction = Number(rawInput.satisfaction);
+    if (!Number.isInteger(satisfaction) || satisfaction < 1 || satisfaction > 5) {
+      throw new SleepValidationError('睡眠満足度は 1〜5 の整数で選択してください。');
+    }
+
+    const memoRaw = typeof rawInput.memo === 'string' ? rawInput.memo.trim() : '';
+    if (Array.from(memoRaw).length > 200) {
+      throw new SleepValidationError('一言メモは 200文字以内で入力してください。');
+    }
+
+    try {
+      const saved = await SleepModel.createLog({
+        sleepDate,
+        isTimeUnknown,
+        bedtime,
+        wakeupTime,
+        durationMinutes,
+        napMinutes,
+        satisfaction,
+        memo: memoRaw,
+        isAchieved,
+      });
+      return toLogDto(saved);
+    } catch (error) {
+      const pgError = error as { code?: string };
+      if (pgError?.code === '23505') {
+        throw new SleepValidationError(
+          'この日付の記録はすでに登録されています。該当行を編集してください。',
+          409,
+          'DUPLICATE_DATE'
+        );
+      }
+      throw error;
+    }
   }
 }

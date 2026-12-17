@@ -185,7 +185,55 @@ transition: background-color 0.15s ease;
 background-color: var(--sleep-accent-hover);
 }
 
+
+/* ... existing code ... */
 .sleep-btn:disabled {
 opacity: 0.6;
 cursor: not-allowed;
+}
+
+.sleep-field select,
+.sleep-field textarea {
+padding: 10px 12px;
+border: 1px solid var(--sleep-border);
+border-radius: 8px;
+font-size: 1rem;
+font-family: inherit;
+background-color: var(--sleep-card-bg);
+color: var(--sleep-text);
+}
+
+.sleep-field-full {
+margin-bottom: 16px;
+}
+
+.sleep-checkbox-row {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+margin-bottom: 14px;
+font-size: 0.95rem;
+cursor: pointer;
+}
+
+.sleep-quick-actions {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+margin-top: 4px;
+}
+
+.sleep-chip-btn {
+background-color: var(--sleep-bg);
+color: var(--sleep-text);
+border: 1px solid var(--sleep-border);
+border-radius: 6px;
+padding: 4px 8px;
+font-size: 0.8rem;
+cursor: pointer;
+}
+
+.sleep-chip-btn:hover {
+border-color: var(--sleep-accent);
+color: var(--sleep-accent);
 }
