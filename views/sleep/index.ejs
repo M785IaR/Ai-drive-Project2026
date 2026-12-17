@@ -130,7 +130,12 @@
           <textarea id="memo" name="memo" rows="2" maxlength="200" placeholder="例：寝る前にスマホを見なかった"></textarea>
         </div>
 
-        <button type="submit" id="log-save-btn" class="sleep-btn">睡眠記録を登録する</button>
+        <div class="sleep-form-actions">
+          <button type="submit" id="log-save-btn" class="sleep-btn">睡眠記録を登録する</button>
+          <button type="button" id="log-cancel-btn" class="sleep-btn sleep-btn-secondary" hidden>
+            編集をキャンセル
+          </button>
+        </div>
       </form>
     </section>
 
@@ -140,10 +145,26 @@
       <p class="sleep-placeholder">※ 必須機能完成後に実装予定です。</p>
     </section>
 
-    <!-- エリア5: 過去の睡眠ログ一覧（TASK-SLEEP-006で実装） -->
-    <section class="sleep-card">
+    <!-- エリア5: 過去の睡眠ログ一覧 -->
+    <section id="logs-section" class="sleep-card">
       <h2>5. 過去の睡眠ログ一覧</h2>
-      <p class="sleep-placeholder">※ 履歴一覧・編集・削除は TASK-SLEEP-006 で実装します。</p>
+      <p id="logs-empty" class="sleep-placeholder">まだ睡眠記録がありません。上のフォームから登録してください。</p>
+      <div id="logs-table-wrap" class="sleep-table-wrap" hidden>
+        <table class="sleep-table">
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>就寝〜起床</th>
+              <th>夜間 / 昼寝</th>
+              <th>達成判定</th>
+              <th>満足度</th>
+              <th>メモ</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
     </section>
   </div>
 

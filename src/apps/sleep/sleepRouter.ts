@@ -14,3 +14,5 @@ export const sleepApiRouter = Router();
 sleepApiRouter.get('/dashboard', SleepController.getDashboard);
 sleepApiRouter.put('/goal', SleepController.updateGoal);
 sleepApiRouter.post('/logs', SleepController.createLog);
+sleepApiRouter.put('/logs/:id', SleepController.updateLog);
+sleepApiRouter.delete('/logs/:id', SleepController.deleteLog);

@@ -165,4 +165,97 @@ export class SleepModel {
     );
     return result.rows[0];
   }
+
+  /**
+   * 睡眠ログを日付の新しい順（降順）で取得する
+   */
+  static async getRecentLogs(limit = 30): Promise<SleepLogRow[]> {
+    const result = await pool.query<SleepLogRow>(
+      `SELECT
+         id,
+         sleep_date::text AS sleep_date,
+         is_time_unknown,
+         bedtime,
+         wakeup_time,
+         duration_minutes,
+         nap_minutes,
+         satisfaction,
+         memo,
+         is_achieved
+       FROM sleep_logs
+       ORDER BY sleep_date DESC, id DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return result.rows;
+  }
+
+  /**
+   * 睡眠ログを更新する（存在しない場合は null を返す）
+   */
+  static async updateLog(
+    id: number,
+    params: {
+      sleepDate: string;
+      isTimeUnknown: boolean;
+      bedtime: string | null;
+      wakeupTime: string | null;
+      durationMinutes: number;
+      napMinutes: number;
+      satisfaction: number;
+      memo: string;
+      isAchieved: boolean | null;
+    }
+  ): Promise<SleepLogRow | null> {
+    const result = await pool.query<SleepLogRow>(
+      `UPDATE sleep_logs
+       SET
+         sleep_date = $1,
+         is_time_unknown = $2,
+         bedtime = $3,
+         wakeup_time = $4,
+         duration_minutes = $5,
+         nap_minutes = $6,
+         satisfaction = $7,
+         memo = $8,
+         is_achieved = $9,
+         updated_at = NOW()
+       WHERE id = $10
+       RETURNING
+         id,
+         sleep_date::text AS sleep_date,
+         is_time_unknown,
+         bedtime,
+         wakeup_time,
+         duration_minutes,
+         nap_minutes,
+         satisfaction,
+         memo,
+         is_achieved`,
+      [
+        params.sleepDate,
+        params.isTimeUnknown,
+        params.bedtime,
+        params.wakeupTime,
+        params.durationMinutes,
+        params.napMinutes,
+        params.satisfaction,
+        params.memo,
+        params.isAchieved,
+        id,
+      ]
+    );
+    return result.rows[0] ?? null;
+  }
+
+  /**
+   * 睡眠ログを削除する（削除できたら true、存在しなければ false）
+   */
+  static async deleteLog(id: number): Promise<boolean> {
+    const result = await pool.query(
+      `DELETE FROM sleep_logs WHERE id = $1`,
+      [id]
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
 }

@@ -138,7 +138,7 @@ function toGoalDto(row: SleepGoalRow): SleepGoalDto {
 
 export class SleepService {
   /**
-   * ダッシュボード初期データを取得する（TASK-SLEEP-004時点は goal のみ実データ）
+   * ダッシュボード初期データを取得する
    */
   static async getDashboardData(): Promise<{
     goal: SleepGoalDto | null;
@@ -147,9 +147,12 @@ export class SleepService {
       achievementRate: number | null;
       streakDays: number;
     };
-    logs: [];
+    logs: SleepLogDto[];
   }> {
-    const goalRow = await SleepModel.getGoal();
+    const [goalRow, logRows] = await Promise.all([
+      SleepModel.getGoal(),
+      SleepModel.getRecentLogs(30),
+    ]);
     return {
       goal: goalRow ? toGoalDto(goalRow) : null,
       summary: {
@@ -157,7 +160,7 @@ export class SleepService {
         achievementRate: null,
         streakDays: 0,
       },
-      logs: [],
+      logs: logRows.map(toLogDto),
     };
   }
 
@@ -293,6 +296,137 @@ export class SleepService {
         );
       }
       throw error;
+    }
+  }
+
+  /**
+   * 睡眠ログを更新する（通常 ⇔ 時刻不明の切替・達成判定再計算を含む）
+   */
+  static async updateLog(
+    rawId: unknown,
+    rawInput: {
+      sleepDate?: unknown;
+      isTimeUnknown?: unknown;
+      bedtime?: unknown;
+      wakeupTime?: unknown;
+      durationMinutes?: unknown;
+      napMinutes?: unknown;
+      satisfaction?: unknown;
+      memo?: unknown;
+    }
+  ): Promise<SleepLogDto> {
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new SleepValidationError('不正なIDです。', 400, 'INVALID_ID');
+    }
+
+    const goal = await SleepModel.getGoal();
+    if (!goal) {
+      throw new SleepValidationError(
+        '先に目標の就寝・起床時刻を設定してください。',
+        400,
+        'GOAL_REQUIRED'
+      );
+    }
+
+    const sleepDate = assertValidDateString(rawInput.sleepDate);
+    const isTimeUnknown = Boolean(rawInput.isTimeUnknown);
+
+    let bedtime: string | null = null;
+    let wakeupTime: string | null = null;
+    let durationMinutes: number;
+    let isAchieved: boolean | null = null;
+
+    if (isTimeUnknown) {
+      const parsedDuration = Number(rawInput.durationMinutes);
+      if (
+        !Number.isInteger(parsedDuration) ||
+        parsedDuration < 1 ||
+        parsedDuration > 1439
+      ) {
+        throw new SleepValidationError(
+          '時刻不明モードでは夜間睡眠時間を 1分〜1439分（23時間59分）の整数で入力してください。'
+        );
+      }
+      durationMinutes = parsedDuration;
+      isAchieved = null;
+    } else {
+      if (typeof rawInput.bedtime !== 'string' || typeof rawInput.wakeupTime !== 'string') {
+        throw new SleepValidationError('就寝時刻と起床時刻を入力してください。');
+      }
+      const trimmedBed = rawInput.bedtime.trim();
+      const trimmedWake = rawInput.wakeupTime.trim();
+      if (!TIME_PATTERN.test(trimmedBed) || !TIME_PATTERN.test(trimmedWake)) {
+        throw new SleepValidationError('時刻は HH:MM 形式（00:00〜23:59）で入力してください。');
+      }
+      bedtime = trimmedBed;
+      wakeupTime = trimmedWake;
+      durationMinutes = calcDurationMinutes(bedtime, wakeupTime);
+      isAchieved = judgeAchieved(
+        bedtime,
+        wakeupTime,
+        goal.target_bedtime,
+        goal.target_wakeup_time
+      );
+    }
+
+    const rawNap = rawInput.napMinutes;
+    const napMinutes =
+      rawNap === undefined || rawNap === null || rawNap === '' ? 0 : Number(rawNap);
+    if (!Number.isInteger(napMinutes) || napMinutes < 0 || napMinutes > 360) {
+      throw new SleepValidationError('お昼寝時間は 0〜360 分の整数で入力してください。');
+    }
+
+    const satisfaction = Number(rawInput.satisfaction);
+    if (!Number.isInteger(satisfaction) || satisfaction < 1 || satisfaction > 5) {
+      throw new SleepValidationError('睡眠満足度は 1〜5 の整数で選択してください。');
+    }
+
+    const memoRaw = typeof rawInput.memo === 'string' ? rawInput.memo.trim() : '';
+    if (Array.from(memoRaw).length > 200) {
+      throw new SleepValidationError('一言メモは 200文字以内で入力してください。');
+    }
+
+    try {
+      const updated = await SleepModel.updateLog(id, {
+        sleepDate,
+        isTimeUnknown,
+        bedtime,
+        wakeupTime,
+        durationMinutes,
+        napMinutes,
+        satisfaction,
+        memo: memoRaw,
+        isAchieved,
+      });
+      if (!updated) {
+        throw new SleepValidationError('対象の記録が見つかりません。', 404, 'NOT_FOUND');
+      }
+      return toLogDto(updated);
+    } catch (error) {
+      const pgError = error as { code?: string };
+      if (pgError?.code === '23505') {
+        throw new SleepValidationError(
+          'この日付の記録はすでに登録されています。別の日付を指定してください。',
+          409,
+          'DUPLICATE_DATE'
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * 睡眠ログを削除する
+   */
+  static async deleteLog(rawId: unknown): Promise<void> {
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new SleepValidationError('不正なIDです。', 400, 'INVALID_ID');
+    }
+    const deleted = await SleepModel.deleteLog(id);
+    if (!deleted) {
+      throw new SleepValidationError('対象の記録が見つかりません。', 404, 'NOT_FOUND');
     }
   }
 }
